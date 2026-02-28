@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+    <title>YouTube Downloader Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.07);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-shadow: rgba(0, 0, 0, 0.2);
+            --accent-primary: #FFD700;
+            --accent-secondary: #FFA500;
+            --accent-glow: rgba(255, 215, 0, 0.25);
+            --text-primary: #FFFFFF;
+            --text-secondary: rgba(255, 255, 255, 0.75);
+            --text-muted: rgba(255, 255, 255, 0.5);
+            --success: #34C759;
+            --bg-dark: #08080c;
+            
+            --font-scale: clamp(14px, 1.2vw, 18px);
+            --space-scale: clamp(15px, 3vw, 40px);
+            --radius-lg: clamp(16px, 2vw, 28px);
+            --radius-md: clamp(10px, 1.5vw, 16px);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+            font-size: var(--font-scale);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Background Effects */
+        .bg-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; overflow: hidden; }
+        .gradient-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.5; animation: float 20s ease-in-out infinite; }
+        .orb-1 { width: 50vw; height: 50vw; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); top: -20%; left: -10%; }
+        .orb-2 { width: 40vw; height: 40vw; background: linear-gradient(135deg, #0f3460 0%, #16213e 100%); bottom: -10%; right: -10%; animation-delay: -5s; }
+        .orb-accent { width: 30vw; height: 30vw; background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%); filter: blur(60px); animation: pulse 8s ease-in-out infinite; }
+        .orb-accent-1 { top: 20%; right: 10%; }
+        .orb-accent-2 { bottom: 20%; left: 10%; animation-delay: -4s; }
+
+        @keyframes float { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(20px, -20px) scale(1.05); } }
+        @keyframes pulse { 0%, 100% { opacity: 0.4; transform: scale(1); } 50% { opacity: 0.6; transform: scale(1.1); } }
+
+        .grid-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-image: linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px); background-size: 60px 60px; z-index: 1; pointer-events: none; }
+
+        /* Main Layout */
+        .main-container { position: relative; z-index: 10; min-height: 100vh; padding: var(--space-scale); display: flex; flex-direction: column; max-width: 1600px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: clamp(20px, 4vw, 40px); animation: fadeInDown 0.8s ease-out; }
+        .logo { display: inline-flex; align-items: center; justify-content: center; gap: clamp(10px, 2vw, 20px); margin-bottom: 10px; }
+        
+        /* Logo Icon with Shine */
+        .logo-icon {
+            width: clamp(40px, 7vw, 60px);
+            height: clamp(40px, 7vw, 60px);
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px var(--accent-glow);
+            position: relative;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .logo-icon::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 50%; height: 200%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.4), transparent);
+            transform: skewX(-25deg);
+            animation: logoShine 3s infinite ease-in-out;
+        }
+
+        @keyframes logoShine {
+            0% { left: -100%; opacity: 0; }
+            20% { opacity: 1; }
+            100% { left: 150%; opacity: 0; }
+        }
+
+        .logo-icon svg { width: 55%; height: 55%; fill: var(--bg-dark); position: relative; z-index: 2; }
+        .logo-text { font-size: clamp(1.5rem, 4vw, 2.8rem); font-weight: 700; background: linear-gradient(135deg, var(--text-primary), var(--accent-primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .tagline { font-size: clamp(0.85rem, 1.2vw, 1rem); color: var(--text-secondary); margin-top: 5px; }
+
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Glass Card System */
+        .glass-card { background: var(--glass-bg); backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: var(--space-scale); margin-bottom: clamp(15px, 2vw, 25px); box-shadow: 0 20px 40px -10px var(--glass-shadow); position: relative; overflow: hidden; transition: transform 0.3s ease; }
+        @media (hover: hover) { .glass-card:hover { transform: translateY(-2px); } }
+
+        /* Input Section */
+        .input-container { display: flex; gap: 12px; flex-wrap: wrap; }
+        .input-wrapper { flex: 1 1 260px; position: relative; }
+        .url-input { width: 100%; height: 100%; padding: 16px 20px 16px 45px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: var(--radius-md); font-size: inherit; color: var(--text-primary); transition: all 0.3s ease; font-family: inherit; }
+        .url-input:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-glow); background: rgba(255, 255, 255, 0.06); }
+        .input-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted); pointer-events: none; }
+        
+        .paste-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 6px 14px; background: rgba(255, 255, 255, 0.08); border: none; border-radius: 8px; color: var(--text-secondary); font-size: 0.85em; cursor: pointer; transition: all 0.2s; font-family: inherit; font-weight: 500; }
+        .paste-btn:hover { background: rgba(255, 255, 255, 0.15); color: white; }
+        .paste-btn:active { transform: translateY(-50%) scale(0.95); }
+
+        .analyze-btn { flex: 0 0 auto; padding: 16px 30px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border: none; border-radius: var(--radius-md); font-weight: 600; color: var(--bg-dark); cursor: pointer; transition: all 0.2s ease; font-size: inherit; font-family: inherit; white-space: nowrap; box-shadow: 0 4px 15px var(--accent-glow); }
+        .analyze-btn:active { transform: scale(0.97); }
+        @media (hover: hover) { .analyze-btn:hover { box-shadow: 0 6px 20px var(--accent-glow); } }
+
+        /* Navigation Tabs */
+        .tabs-nav-container { display: flex; justify-content: center; gap: 12px; margin-bottom: 0; flex-wrap: wrap; padding: 5px; }
+        .tab-btn { padding: 12px 24px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: all 0.25s ease; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: inherit; font-family: inherit; white-space: nowrap; }
+        .tab-btn svg { width: 20px; height: 20px; flex-shrink: 0; transition: transform 0.2s; }
+        .tab-btn.active { color: var(--bg-dark); background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-color: transparent; box-shadow: 0 4px 15px var(--accent-glow); }
+        .tab-btn:hover:not(.active) { background: rgba(255, 255, 255, 0.1); color: var(--text-primary); }
+
+        .tabs-content-wrapper { margin-top: 15px; }
+        .tab-content { display: none; animation: fadeIn 0.4s ease-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Video Preview */
+        .video-preview { display: none; animation: slideIn 0.5s ease-out; margin-bottom: 20px; }
+        .video-preview.visible { display: block; }
+        .preview-card { display: flex; gap: 20px; flex-wrap: wrap; }
+        .preview-thumbnail { flex: 0 0 280px; width: 100%; border-radius: var(--radius-md); overflow: hidden; position: relative; background: #000; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+        .preview-thumbnail img { width: 100%; display: block; object-fit: cover; }
+        .preview-duration { position: absolute; bottom: 10px; right: 10px; padding: 4px 8px; background: rgba(0,0,0,0.85); border-radius: 6px; font-size: 0.85em; }
+        .preview-info { flex: 1; min-width: 200px; }
+        .preview-title { font-size: 1.15em; font-weight: 600; margin-bottom: 8px; line-height: 1.4; }
+        .preview-meta { font-size: 0.9em; color: var(--text-secondary); display: flex; flex-direction: column; gap: 5px; }
+
+        /* Quality Grid System */
+        .quality-section { margin-top: 10px; }
+        .section-title { font-size: 1.1em; font-weight: 600; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        .section-title svg { width: 22px; height: 22px; color: var(--accent-primary); }
+        .quality-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+
+        .quality-option { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: var(--radius-md); padding: 15px; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden; }
+        .quality-option:active { transform: scale(0.98); }
+        @media (hover: hover) { .quality-option:hover { border-color: rgba(255, 215, 0, 0.3); background: rgba(255, 255, 255, 0.04); } }
+        .quality-option.selected { border-color: var(--accent-primary); background: rgba(255, 215, 0, 0.05); box-shadow: 0 0 0 1px var(--accent-primary); }
+
+        .quality-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .quality-label { font-weight: 600; font-size: 1.05em; }
+        .quality-badge { padding: 3px 8px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 6px; font-size: 0.7em; font-weight: 700; color: var(--bg-dark); letter-spacing: 0.5px; }
+        .quality-size { font-size: 0.85em; color: var(--text-secondary); }
+        .quality-check { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; background: var(--accent-primary); border-radius: 50%; display: none; align-items: center; justify-content: center; }
+        .quality-option.selected .quality-check { display: flex; }
+        .quality-check svg { width: 12px; height: 12px; color: var(--bg-dark); stroke-width: 3; }
+
+        /* Buttons */
+        .download-btn-container { margin-top: 25px; display: flex; justify-content: center; }
+        .download-btn { width: 100%; max-width: 450px; padding: 16px 30px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border: none; border-radius: var(--radius-md); font-size: 1.1em; font-weight: 600; color: var(--bg-dark); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 12px; position: relative; overflow: hidden; box-shadow: 0 4px 15px var(--accent-glow); }
+        .download-btn svg { width: 22px; height: 22px; }
+        .download-btn:active { transform: scale(0.98); }
+
+        .loading-spinner { display: none; width: 22px; height: 22px; border: 3px solid transparent; border-top-color: var(--bg-dark); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        .download-btn.loading .loading-spinner { display: block; }
+        .download-btn.loading .btn-text { display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Footer */
+        .footer { text-align: center; padding: 40px 10px 10px; color: var(--text-muted); font-size: 0.85em; }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .tabs-nav-container { gap: 8px; }
+            .tab-btn { padding: 10px 15px; font-size: 0.9em; }
+            .preview-thumbnail { flex: 0 0 100%; max-width: 320px; margin: 0 auto; }
+            .quality-grid { grid-template-columns: 1fr; }
+        }
+        @media (min-width: 1920px) { .main-container { max-width: 1800px; } body { font-size: 20px; } .glass-card { padding: 40px; } .quality-grid { gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }
+        
+        .particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+        .particle { position: absolute; width: 4px; height: 4px; background: var(--accent-primary); border-radius: 50%; opacity: 0; animation: particleFloat 12s linear infinite; }
+        @keyframes particleFloat { 0% { opacity: 0; transform: translateY(100vh); } 10% { opacity: 0.5; } 90% { opacity: 0.5; } 100% { opacity: 0; transform: translateY(-100vh); } }
+
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); width: auto; max-width: 90%; padding: 12px 20px; background: var(--glass-bg); backdrop-filter: blur(20px); border: 1px solid var(--glass-border); border-radius: 12px; display: flex; align-items: center; gap: 10px; opacity: 0; transition: all 0.4s ease; z-index: 9999; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast.success { border-color: rgba(52, 199, 89, 0.5); }
+        .toast.error { border-color: rgba(255, 59, 48, 0.5); }
+        .toast-icon { width: 20px; height: 20px; }
+        .toast.success .toast-icon { color: var(--success); }
+    </style>
+</head>
+<body>
+    <div class="bg-container">
+        <div class="gradient-orb orb-1"></div>
+        <div class="gradient-orb orb-2"></div>
+        <div class="gradient-orb orb-accent orb-accent-1"></div>
+        <div class="gradient-orb orb-accent orb-accent-2"></div>
+    </div>
+    <div class="grid-overlay"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="main-container">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg>
+                </div>
+                <span class="logo-text">YT Downloader Pro</span>
+            </div>
+            <p class="tagline">Download videos, audio, and thumbnails in stunning quality</p>
+        </header>
+
+        <div class="content-wrapper">
+            <!-- URL Input Section -->
+            <div class="glass-card url-section">
+                <div class="input-container">
+                    <div class="input-wrapper">
+                        <input type="text" class="url-input" id="urlInput" placeholder="Paste YouTube video URL here...">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        <button class="paste-btn" id="pasteBtn">Paste</button>
+                    </div>
+                    <button class="analyze-btn" id="analyzeBtn"><span>Analyze</span></button>
+                </div>
+            </div>
+
+            <!-- Video Preview -->
+            <div class="glass-card video-preview" id="videoPreview">
+                <div class="preview-card">
+                    <div class="preview-thumbnail">
+                        <img id="previewImg" src="" alt="Video Thumbnail">
+                        <span class="preview-duration" id="previewDuration">0:00</span>
+                    </div>
+                    <div class="preview-info">
+                        <h3 class="preview-title" id="previewTitle">Video Title</h3>
+                        <div class="preview-meta">
+                            <div class="preview-meta-item"><span id="previewChannel">Channel Name</span></div>
+                            <div class="preview-meta-item"><span id="previewViews">0 views</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="tabs-nav-container">
+                <button class="tab-btn active" data-tab="video">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                    <span>Video</span>
+                </button>
+                <button class="tab-btn" data-tab="audio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                    <span>MP3 Audio</span>
+                </button>
+                <button class="tab-btn" data-tab="thumbnail">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>Thumbnail</span>
+                </button>
+            </div>
+
+            <!-- Tabs Content Wrapper -->
+            <div class="tabs-content-wrapper">
+                <!-- Video Tab -->
+                <div class="glass-card tab-content active" id="videoTab">
+                    <div class="quality-section">
+                        <h4 class="section-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            Select Video Quality
+                        </h4>
+                        <div class="quality-grid" id="videoQualities"></div>
+                    </div>
+                    <div class="download-btn-container">
+                        <button class="download-btn" id="downloadVideo">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span class="btn-text">Download Video</span>
+                            <div class="loading-spinner"></div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Audio Tab -->
+                <div class="glass-card tab-content" id="audioTab">
+                    <div class="quality-section">
+                        <h4 class="section-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                            Select MP3 Quality
+                        </h4>
+                        <div class="quality-grid" id="audioQualities"></div>
+                    </div>
+                    <div class="download-btn-container">
+                        <button class="download-btn" id="downloadAudio">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span class="btn-text">Download MP3</span>
+                            <div class="loading-spinner"></div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Thumbnail Tab -->
+                <div class="glass-card tab-content" id="thumbnailTab">
+                    <div class="quality-section">
+                        <h4 class="section-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                            Select Thumbnail Resolution
+                        </h4>
+                        <div class="quality-grid" id="thumbnailQualities"></div>
+                    </div>
+                    <div class="download-btn-container">
+                        <button class="download-btn" id="downloadThumbnail">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span class="btn-text">Download Thumbnail</span>
+                            <div class="loading-spinner"></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Universal Design • Optimized for All Screens</p>
+        </footer>
+    </div>
+
+    <div class="toast" id="toast">
+        <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span class="toast-message" id="toastMessage">Success!</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION & API SETTINGS
+        // ==========================================
+        
+        // Public proxies to bypass CORS restrictions
+        const CORS_PROXIES = [
+            'https://api.allorigins.win/raw?url=',
+            'https://corsproxy.io/?'
+        ];
+
+        // Invidious Public Instances (Metadata fetching)
+        const INVIDIOUS_INSTANCES = [
+            'https://inv.nadeko.net', // Fast and reliable
+            'https://vid.puffyan.us',
+            'https://invidious.snopyta.org'
+        ];
+
+        // Cobalt API (Downloader) - Hosted by the developer community
+        const COBALT_API_URL = 'https://api.cobalt.tools/api/json';
+
+        // ==========================================
+        // HELPER FUNCTIONS
+        // ==========================================
+
+        function formatSize(mb) {
+            if (!mb) return '~ --';
+            if (mb >= 1024) return (mb / 1024).toFixed(1) + ' GB';
+            return mb.toFixed(0) + ' MB';
+        }
+
+        function formatDuration(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            let str = '';
+            if (h > 0) str += h + ':';
+            str += (h > 0 ? m.toString().padStart(2, '0') : m) + ':';
+            str += s.toString().padStart(2, '0');
+            return str;
+        }
+
+        function formatViews(views) {
+            if (!views) return '0 views';
+            if (views >= 1000000) return (views / 1000000).toFixed(1) + 'M views';
+            if (views >= 1000) return (views / 1000).toFixed(1) + 'K views';
+            return views + ' views';
+        }
+
+        function calculateSize(duration, resolution, type) {
+            if (!duration || duration === 0) return null;
+            let bitrate = 0;
+            
+            if (type === 'video') {
+                if (resolution === '4320') bitrate = 50000;
+                else if (resolution === '2160') bitrate = 18000;
+                else if (resolution === '1440') bitrate = 9000;
+                else if (resolution === '1080') bitrate = 4500;
+                else if (resolution === '720') bitrate = 2500;
+                else if (resolution === '480') bitrate = 1000;
+                else if (resolution === '360') bitrate = 600;
+                else bitrate = 300;
+            } else {
+                if (resolution === '320') bitrate = 320;
+                else if (resolution === '256') bitrate = 256;
+                else if (resolution === '224') bitrate = 224;
+                else if (resolution === '192') bitrate = 192;
+                else if (resolution === '160') bitrate = 160;
+                else bitrate = 128;
+            }
+            return (bitrate * duration) / 8000;
+        }
+
+        // ==========================================
+        // DATA TEMPLATES
+        // ==========================================
+
+        const videoDefs = [
+            { label: '8K (4320p)', badge: 'ULTRA', res: '4320', fps: 60 },
+            { label: '4K (2160p)', badge: 'BEST', res: '2160', fps: 60 },
+            { label: '2K (1440p)', badge: 'HD', res: '1440', fps: 60 },
+            { label: 'Full HD (1080p)', badge: 'POPULAR', res: '1080', fps: 60 },
+            { label: 'HD (720p)', badge: '', res: '720', fps: 60 },
+            { label: 'SD (480p)', badge: '', res: '480', fps: 30 },
+            { label: 'Low (360p)', badge: '', res: '360', fps: 30 },
+            { label: 'Mobile (240p)', badge: 'SMALL', res: '240', fps: 30 }
+        ];
+
+        const audioDefs = [
+            { label: '320 kbps', badge: 'BEST', res: '320' },
+            { label: '256 kbps', badge: 'HIGH', res: '256' },
+            { label: '224 kbps', badge: '', res: '224' },
+            { label: '192 kbps', badge: 'POPULAR', res: '192' },
+            { label: '160 kbps', badge: '', res: '160' },
+            { label: '128 kbps', badge: '', res: '128' }
+        ];
+
+        const thumbDefs = [
+            { label: '7680x4320', badge: 'MAX', res: '8K', sub: '8K' },
+            { label: '3840x2160', badge: 'ULTRA', res: '4K', sub: '4K' },
+            { label: '2560x1440', badge: '', res: '2K', sub: '2K' },
+            { label: '1920x1080', badge: 'HD', res: 'Full HD', sub: 'Full HD' },
+            { label: '1280x720', badge: 'POPULAR', res: 'HD', sub: 'HD' },
+            { label: '854x480', badge: '', res: 'SD', sub: 'SD' },
+            { label: '640x360', badge: '', res: 'Low', sub: 'Low' },
+            { label: '426x240', badge: 'MIN', res: 'Mobile', sub: 'Mobile' }
+        ];
+
+        // ==========================================
+        // STATE MANAGEMENT
+        // ==========================================
+
+        let currentVideoData = null;
+        let selectedVideoQuality = null;
+        let selectedAudioQuality = null;
+        let selectedThumbnailQuality = null;
+
+        const urlInput = document.getElementById('urlInput');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const videoPreview = document.getElementById('videoPreview');
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+
+        function init() {
+            renderQualityOptions();
+            createParticles();
+
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', switchTab));
+            document.getElementById('pasteBtn').addEventListener('click', pasteUrl);
+            analyzeBtn.addEventListener('click', analyzeUrl);
+            urlInput.addEventListener('keypress', (e) => e.key === 'Enter' && analyzeUrl());
+            
+            document.getElementById('downloadVideo').addEventListener('click', () => startDownload('video'));
+            document.getElementById('downloadAudio').addEventListener('click', () => startDownload('audio'));
+            document.getElementById('downloadThumbnail').addEventListener('click', () => startDownload('thumbnail'));
+        }
+
+        function renderQualityOptions() {
+            renderGrid('videoQualities', videoDefs, 'video');
+            renderGrid('audioQualities', audioDefs, 'audio');
+            renderGrid('thumbnailQualities', thumbDefs, 'thumbnail');
+        }
+
+        function renderGrid(containerId, items, type) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'quality-option';
+                
+                let subText = '~ --';
+                if (type === 'video') subText = `~ -- • ${item.fps}fps`;
+                else if (type === 'audio') subText = `~ -- • MP3`;
+                else subText = `~ -- • ${item.sub}`;
+
+                div.innerHTML = `
+                    <div class="quality-header">
+                        <span class="quality-label">${item.label}</span>
+                        ${item.badge ? `<span class="quality-badge">${item.badge}</span>` : ''}
+                    </div>
+                    <div class="quality-size">${subText}</div>
+                    <div class="quality-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg></div>
+                `;
+
+                div.addEventListener('click', () => {
+                    container.querySelectorAll('.quality-option').forEach(opt => opt.classList.remove('selected'));
+                    div.classList.add('selected');
+                    if (type === 'video') selectedVideoQuality = item;
+                    if (type === 'audio') selectedAudioQuality = item;
+                    if (type === 'thumbnail') selectedThumbnailQuality = item;
+                });
+                
+                container.appendChild(div);
+            });
+            
+            if (container.querySelector('.quality-option')) {
+                container.querySelector('.quality-option').click();
+            }
+        }
+
+        function updateQualitySizes() {
+            if (!currentVideoData) return;
+            const dur = currentVideoData.duration;
+
+            const vContainer = document.getElementById('videoQualities');
+            const vOpts = vContainer.querySelectorAll('.quality-option');
+            videoDefs.forEach((item, index) => {
+                const sizeMb = calculateSize(dur, item.res, 'video');
+                const sizeStr = formatSize(sizeMb);
+                if (vOpts[index]) {
+                    vOpts[index].querySelector('.quality-size').textContent = `${sizeStr} • ${item.fps}fps`;
+                }
+            });
+
+            const aContainer = document.getElementById('audioQualities');
+            const aOpts = aContainer.querySelectorAll('.quality-option');
+            audioDefs.forEach((item, index) => {
+                const sizeMb = calculateSize(dur, item.res, 'audio');
+                const sizeStr = formatSize(sizeMb);
+                if (aOpts[index]) {
+                    aOpts[index].querySelector('.quality-size').textContent = `${sizeStr} • MP3`;
+                }
+            });
+        }
+
+        // ==========================================
+        // CORE LOGIC
+        // ==========================================
+
+        function switchTab(e) {
+            const tabId = e.currentTarget.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            e.currentTarget.classList.add('active');
+            document.getElementById(`${tabId}Tab`).classList.add('active');
+        }
+
+        async function pasteUrl() {
+            try {
+                urlInput.value = await navigator.clipboard.readText();
+                showToast('URL pasted!', 'success');
+            } catch { showToast('Failed to paste', 'error'); }
+        }
+
+        function extractVideoID(url) {
+            const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[7].length === 11) ? match[7] : null;
+        }
+
+        // Robust Fetch function that tries proxies automatically
+        async function robustFetch(url) {
+            // Try direct first
+            try {
+                const res = await fetch(url);
+                if (res.ok) return await res.json();
+            } catch (e) {}
+
+            // Try CORS proxies
+            for (let proxy of CORS_PROXIES) {
+                try {
+                    const res = await fetch(proxy + encodeURIComponent(url));
+                    if (res.ok) return await res.json();
+                } catch (e) {}
+            }
+            throw new Error("Failed to fetch from any source");
+        }
+
+        async function analyzeUrl() {
+            const url = urlInput.value.trim();
+            if (!url) return showToast('Please enter a URL', 'error');
+
+            const videoId = extractVideoID(url);
+            if (!videoId) return showToast('Invalid YouTube URL', 'error');
+
+            analyzeBtn.innerHTML = '<div class="loading-spinner" style="border-top-color: #08080c;"></div>';
+            
+            // Try multiple Invidious instances for metadata
+            for (let instance of INVIDIOUS_INSTANCES) {
+                try {
+                    const apiUrl = `${instance}/api/v1/videos/${videoId}`;
+                    const data = await robustFetch(apiUrl);
+
+                    if (data && data.title) {
+                        currentVideoData = {
+                            id: videoId,
+                            title: data.title,
+                            channel: data.author,
+                            duration: data.lengthSeconds,
+                            views: data.viewCount,
+                            url: `https://www.youtube.com/watch?v=${videoId}`
+                        };
+
+                        document.getElementById('previewImg').src = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+                        document.getElementById('previewTitle').textContent = currentVideoData.title;
+                        document.getElementById('previewChannel').textContent = currentVideoData.channel;
+                        document.getElementById('previewViews').textContent = formatViews(currentVideoData.views);
+                        document.getElementById('previewDuration').textContent = formatDuration(currentVideoData.duration);
+                        
+                        videoPreview.classList.add('visible');
+                        updateQualitySizes();
+                        showToast('Video found!', 'success');
+                        
+                        analyzeBtn.innerHTML = '<span>Analyze</span>';
+                        return; // Success, stop here
+                    }
+                } catch (e) {
+                    console.warn(`Instance ${instance} failed, trying next...`);
+                }
+            }
+
+            // If all instances fail
+            showToast('Could not fetch video details', 'error');
+            analyzeBtn.innerHTML = '<span>Analyze</span>';
+        }
+
+        async function startDownload(type) {
+            if (!currentVideoData) return showToast('Please analyze a video first', 'error');
+
+            const btn = document.getElementById(`download${type.charAt(0).toUpperCase() + type.slice(1)}`);
+            
+            if (type === 'thumbnail') {
+                const thumbUrl = `https://i.ytimg.com/vi/${currentVideoData.id}/maxresdefault.jpg`;
+                fetch(thumbUrl)
+                    .then(res => res.blob())
+                    .then(blob => {
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `thumb_${currentVideoData.id}.jpg`;
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        showToast('Thumbnail Downloaded!', 'success');
+                    })
+                    .catch(() => showToast('Download failed', 'error'));
+                return;
+            }
+
+            btn.classList.add('loading');
+            showToast('Processing download...', 'success');
+
+            let payload = {
+                url: currentVideoData.url,
+                vCodec: "h264",
+                vQuality: "1080",
+                aFormat: "mp3",
+                isAudioOnly: false
+            };
+
+            if (type === 'audio') {
+                payload.isAudioOnly = true;
+            } else {
+                const r = selectedVideoQuality.res;
+                if (r === '4320' || r === '2160') payload.vQuality = "2160";
+                else if (r === '1440') payload.vQuality = "1440";
+                else if (r === '1080') payload.vQuality = "1080";
+                else if (r === '720') payload.vQuality = "720";
+                else payload.vQuality = "480";
+            }
+
+            try {
+                const response = await fetch(COBALT_API_URL, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'redirect' || result.status === 'stream') {
+                    window.open(result.url, '_blank');
+                    showToast('Download started!', 'success');
+                } else {
+                    showToast(result.text || 'Processing error', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('API Error. Try again later.', 'error');
+            } finally {
+                btn.classList.remove('loading');
+            }
+        }
+
+        // ==========================================
+        // UI UTILITIES
+        // ==========================================
+
+        function showToast(message, type = 'success') {
+            toast.className = `toast ${type}`;
+            toastMessage.textContent = message;
+            toast.querySelector('.toast-icon').innerHTML = type === 'success' 
+                ? '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'
+                : '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>';
+            
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = `${Math.random() * 100}%`;
+                p.style.animationDelay = `${Math.random() * 10}s`;
+                p.style.animationDuration = `${Math.random() * 10 + 10}s`;
+                container.appendChild(p);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
